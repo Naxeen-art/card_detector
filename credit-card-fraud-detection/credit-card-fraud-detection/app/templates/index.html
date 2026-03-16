@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Credit Card Fraud Detection System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+}
+
+.container{
+    width:900px;
+    background:rgba(255,255,255,0.95);
+    padding:35px;
+    border-radius:15px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:25px;
+    color:#333;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:15px;
+}
+
+.form-group{
+    display:flex;
+    flex-direction:column;
+}
+
+label{
+    font-size:14px;
+    font-weight:600;
+    margin-bottom:5px;
+}
+
+input{
+    padding:10px;
+    border-radius:6px;
+    border:1px solid #ccc;
+    transition:0.3s;
+}
+
+input:focus{
+    outline:none;
+    border-color:#667eea;
+    box-shadow:0 0 5px rgba(102,126,234,0.5);
+}
+
+button{
+    margin-top:20px;
+    width:100%;
+    padding:12px;
+    font-size:16px;
+    border:none;
+    border-radius:8px;
+    background:linear-gradient(90deg,#00c6ff,#0072ff);
+    color:white;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.03);
+    box-shadow:0 5px 15px rgba(0,0,0,0.2);
+}
+
+.result{
+    margin-top:25px;
+    padding:20px;
+    border-radius:10px;
+    display:none;
+}
+
+.result h3{
+    margin-bottom:10px;
+}
+
+.fraud{
+    background:#ffeaea;
+    border-left:6px solid #ff4b4b;
+}
+
+.legit{
+    background:#eaffea;
+    border-left:6px solid #2ecc71;
+}
+
+.alert{
+    background:#fff4d6;
+    padding:12px;
+    margin-top:12px;
+    border-left:5px solid #ffcc00;
+    border-radius:5px;
+}
+
+@media(max-width:768px){
+    .form-grid{
+        grid-template-columns:1fr;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🚨 Credit Card Fraud Detection System</h1>
+
+<div class="form-grid">
+
+<div class="form-group">
+<label>Transaction Amount ($)</label>
+<input type="number" id="amount" step="0.01">
+</div>
+
+<div class="form-group">
+<label>Transaction Time</label>
+<input type="number" id="time">
+</div>
+
+<div class="form-group">
+<label>V1 Feature</label>
+<input type="number" id="v1" step="0.01" value="0">
+</div>
+
+<div class="form-group">
+<label>V2 Feature</label>
+<input type="number" id="v2" step="0.01" value="0">
+</div>
+
+<div class="form-group">
+<label>V3 Feature</label>
+<input type="number" id="v3" step="0.01" value="0">
+</div>
+
+</div>
+
+<button onclick="predictFraud()">Check Transaction</button>
+
+<div id="result" class="result"></div>
+
+</div>
+
+<script>
+
+function predictFraud() {
+
+const transaction = {
+Amount: parseFloat(document.getElementById('amount').value),
+Time: parseFloat(document.getElementById('time').value),
+V1: parseFloat(document.getElementById('v1').value),
+V2: parseFloat(document.getElementById('v2').value),
+V3: parseFloat(document.getElementById('v3').value)
+};
+
+for (let i = 4; i <= 28; i++) {
+transaction[`V${i}`] = 0;
+}
+
+fetch('/predict', {
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(transaction)
+})
+
+.then(response => response.json())
+.then(data => {
+
+const resultDiv = document.getElementById('result');
+
+if(data.status === 'success'){
+
+const pred = data.prediction;
+const alert = data.alert;
+
+let html = `
+<h3>Prediction Result</h3>
+<p><b>Fraud Probability:</b> ${(pred.fraud_probability*100).toFixed(2)}%</p>
+<p><b>Risk Level:</b> ${pred.risk_level}</p>
+<p><b>Classification:</b> ${pred.is_fraud ? '🚨 FRAUD' : '✅ LEGITIMATE'}</p>
+`;
+
+if(alert){
+html += `
+<div class="alert">
+<h4>⚠ Alert Generated</h4>
+<p><b>Message:</b> ${alert.message}</p>
+<p><b>Action:</b> ${alert.action_required}</p>
+</div>
+`;
+resultDiv.className = "result fraud";
+}
+else{
+resultDiv.className = "result legit";
+}
+
+resultDiv.innerHTML = html;
+resultDiv.style.display = "block";
+
+}
+else{
+resultDiv.innerHTML = `<p style="color:red;">${data.message}</p>`;
+resultDiv.style.display = "block";
+}
+
+})
+
+.catch(error=>{
+console.error(error);
+document.getElementById('result').innerHTML="<p style='color:red;'>Prediction Error</p>";
+document.getElementById('result').style.display="block";
+});
+
+}
+
+</script>
+
+</body>
+</html>
